@@ -2,11 +2,25 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'screens/onboarding_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
+import 'screens/auth_screen.dart';
+import 'screens/home_screen.dart';
+
+// SUPABASE CONFIGURATION
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://uzpbyxjrkgajunoyyzqq.supabase.co',
+    publishableKey: 'sb_publishable_JBe40GWDI38fFTD-zXpi5w_5G_kOtJX',
+  );
+
   runApp(const SwarApp());
 }
+
+// Global Supabase client
+final supabase = Supabase.instance.client;
 
 class SwarApp extends StatelessWidget {
   const SwarApp({super.key});
@@ -94,13 +108,11 @@ class SwarSplash extends StatelessWidget {
                       height: 250,
                       child: Mandala(color: Color(0x55C79B45)),
                     ),
-
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const SwarLogo(size: 80),
                         const SizedBox(height: 16),
-
                         Text(
                           'स्वर',
                           style: TextStyle(
@@ -109,9 +121,7 @@ class SwarSplash extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-
                         const SizedBox(height: 4),
-
                         Text(
                           'SWAR',
                           style: TextStyle(
@@ -125,16 +135,12 @@ class SwarSplash extends StatelessWidget {
                   ],
                 ),
               ),
-
               const SizedBox(height: 12),
-
               Text(
                 'AI-Powered Sanskrit Pronunciation',
                 style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
               ),
-
               const SizedBox(height: 8),
-
               const SizedBox(width: 220, child: Waveform()),
             ],
           ),
@@ -164,9 +170,7 @@ class SwarLanding extends StatelessWidget {
                 child: Row(
                   children: [
                     const SwarLogo(size: 40),
-
                     const SizedBox(width: 10),
-
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -188,12 +192,10 @@ class SwarLanding extends StatelessWidget {
                         ),
                       ],
                     ),
-
                     const Spacer(),
-
                     TextButton(
                       onPressed: () {
-                        _showComingSoon(context);
+                        _openLearning(context, AuthMode.signIn);
                       },
                       child: const Text(
                         'Open app',
@@ -208,7 +210,6 @@ class SwarLanding extends StatelessWidget {
               ),
 
               const GoldDivider(),
-
               const SizedBox(height: 32),
 
               // Hero heading
@@ -225,9 +226,7 @@ class SwarLanding extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
                     const Text(
                       'Master Sanskrit\nPronunciation with AI',
                       textAlign: TextAlign.center,
@@ -238,9 +237,7 @@ class SwarLanding extends StatelessWidget {
                         color: Color(0xFF4D4033),
                       ),
                     ),
-
                     const SizedBox(height: 16),
-
                     Text(
                       'Learn the science of Sanskrit sounds. '
                       'Practice traditional pronunciation. '
@@ -269,7 +266,6 @@ class SwarLanding extends StatelessWidget {
                       height: 340,
                       child: Mandala(color: Color(0x35C79B45)),
                     ),
-
                     ClipRRect(
                       borderRadius: BorderRadius.circular(32),
                       child: Image.asset(
@@ -312,12 +308,7 @@ class SwarLanding extends StatelessWidget {
                       height: 52,
                       child: ElevatedButton(
                         onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const OnboardingScreen(),
-                            ),
-                          );
+                          _openLearning(context, AuthMode.signUp);
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFE7A13B),
@@ -367,9 +358,7 @@ class SwarLanding extends StatelessWidget {
               ),
 
               const SizedBox(height: 48),
-
               const GoldDivider(),
-
               const SizedBox(height: 36),
 
               // Features
@@ -414,6 +403,16 @@ class SwarLanding extends StatelessWidget {
       context,
     ).showSnackBar(const SnackBar(content: Text('Navigation coming next 🚀')));
   }
+
+  static void _openLearning(BuildContext context, AuthMode mode) {
+    final Widget destination = supabase.auth.currentSession != null
+        ? const HomeScreen()
+        : AuthScreen(initialMode: mode);
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => destination),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────
@@ -456,9 +455,7 @@ class FeatureCard extends StatelessWidget {
             sanskrit,
             style: const TextStyle(fontSize: 21, color: Color(0xFF354A82)),
           ),
-
           const SizedBox(height: 3),
-
           Text(
             title,
             style: const TextStyle(
@@ -467,9 +464,7 @@ class FeatureCard extends StatelessWidget {
               color: Color(0xFF4D4033),
             ),
           ),
-
           const SizedBox(height: 5),
-
           Text(
             description,
             style: TextStyle(
@@ -540,8 +535,6 @@ class SwarLogoPainter extends CustomPainter {
       ..strokeWidth = 1.3;
 
     canvas.drawCircle(center, radius, blue);
-
-    // Inner dotted-ish ring
     canvas.drawCircle(center, radius * 0.77, gold);
 
     final wave = Paint()
@@ -644,7 +637,6 @@ class MandalaPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-
     final radius = math.min(size.width, size.height) / 2;
 
     final paint = Paint()
@@ -685,7 +677,6 @@ class MandalaPainter extends CustomPainter {
       );
 
       canvas.drawPath(path, paint);
-
       canvas.restore();
     }
 
@@ -780,7 +771,6 @@ class GoldDivider extends StatelessWidget {
             ),
           ),
         ),
-
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 10),
           child: Text(
@@ -788,7 +778,6 @@ class GoldDivider extends StatelessWidget {
             style: TextStyle(color: Color(0xFFC79B45), fontSize: 14),
           ),
         ),
-
         Expanded(
           child: Container(
             height: 1,

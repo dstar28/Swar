@@ -3,43 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 
+import '../data/swar_reference_audio.dart';
 import 'practice_screen.dart';
 
-const Map<String, String> audioFiles = {
-  // Vowels
-  'अ': 'sounds/vowels/vowel_a.wav',
-  'आ': 'sounds/vowels/vowel_aa.wav',
-  'इ': 'sounds/vowels/vowel_i.wav',
-  'ई': 'sounds/vowels/vowel_ii.wav',
-  'उ': 'sounds/vowels/vowel_u.wav',
-  'ऊ': 'sounds/vowels/vowel_uu.wav',
-  'ऋ': 'sounds/vowels/vowel_r.wav',
-  'ए': 'sounds/vowels/vowel_e.wav',
-  'ऐ': 'sounds/vowels/vowel_ai.wav',
-  'ओ': 'sounds/vowels/vowel_o.wav',
-  'औ': 'sounds/vowels/vowel_au.wav',
-  'अं': 'sounds/vowels/anusvara.wav',
-  'अः': 'sounds/vowels/visarga.wav',
-
-  // Consonants
-  'घ': 'sounds/consonants/gha.wav',
-  'ख': 'sounds/consonants/kha.wav',
-  'छ': 'sounds/consonants/chha.wav',
-  'ज': 'sounds/consonants/ja.wav',
-  'झ': 'sounds/consonants/jha.wav',
-  'ड': 'sounds/consonants/da_retroflex.wav',
-  'ढ': 'sounds/consonants/dha_retroflex.wav',
-  'त': 'sounds/consonants/ta_dental.wav',
-  'थ': 'sounds/consonants/tha_dental.wav',
-  'ध': 'sounds/consonants/dha_dental.wav',
-  'न': 'sounds/consonants/na_dental.wav',
-  'ब': 'sounds/consonants/ba.wav',
-  'म': 'sounds/consonants/ma.wav',
-  'र': 'sounds/consonants/ra.wav',
-  'ल': 'sounds/consonants/la.wav',
-  'व': 'sounds/consonants/va.wav',
-  'श': 'sounds/consonants/sha.wav',
-};
+const Map<String, String> audioFiles = alphabetReferenceAudioAssets;
 
 class LetterDetailScreen extends StatelessWidget {
   final String letter;
@@ -102,7 +69,7 @@ class LetterDetailScreen extends StatelessWidget {
                     _AudioCard(
                       label: 'Listen — $letter',
                       subtitle: 'Traditional articulation',
-                      audioPath: audioFiles[letter],
+                      audioPath: alphabetReferenceAudioAssets[letter],
                     ),
                     const SizedBox(height: 24),
                     const _DetailSectionLabel(
@@ -141,7 +108,10 @@ class LetterDetailScreen extends StatelessWidget {
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const PracticeScreen(),
+                            builder: (_) => PracticeScreen(
+                              target: letter,
+                              transliteration: transliteration,
+                            ),
                           ),
                         ),
                         icon: const Icon(Icons.mic_none_rounded, size: 18),

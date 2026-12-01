@@ -1,13 +1,24 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
-import 'home_screen.dart';
-import 'learn_screen.dart';
+import 'package:record/record.dart';
+import '../data/swar_reference_audio.dart';
+import '../platform/recording_platform.dart';
+import '../services/pronunciation_evaluation_client.dart';
+import '../services/practice_progress_store.dart';
 import '../widgets/bottom_nav.dart';
 
 class PracticeScreen extends StatefulWidget {
-  const PracticeScreen({super.key});
+  final String target;
+  final String transliteration;
+
+  const PracticeScreen({
+    super.key,
+    this.target = 'ट',
+    this.transliteration = 'ṭa',
+  });
 
   @override
   State<PracticeScreen> createState() => _PracticeScreenState();
@@ -22,26 +33,118 @@ class _PracticeScreenState extends State<PracticeScreen> {
   static const border = Color(0xFFE7DECD);
 
   Timer? timer;
+  final AudioRecorder _recorder = AudioRecorder();
+  final AudioPlayer _player = AudioPlayer();
   Duration elapsed = Duration.zero;
   bool isRecording = false;
   bool hasSubmitted = false;
+  bool isPlayingRecording = false;
+  bool _isPlayingReference = false;
+  bool _isEvaluating = false;
+  String? _recordingPath;
+  String? _evaluationError;
+  PronunciationEvaluation? _evaluation;
+
+  @override
+  void initState() {
+    super.initState();
+    _player.onPlayerComplete.listen((_) {
+      if (mounted) {
+        setState(() {
+          isPlayingRecording = false;
+          _isPlayingReference = false;
+        });
+      }
+    });
+  }
 
   @override
   void dispose() {
     timer?.cancel();
+    if (_recordingPath != null) deleteRecording(_recordingPath!);
+    _player.dispose();
+    _recorder.dispose();
     super.dispose();
   }
 
-  void toggleRecording() {
-    if (isRecording) {
-      timer?.cancel();
-      setState(() => isRecording = false);
+  Future<void> toggleRecordingPlayback() async {
+    if (_recordingPath == null) return;
+
+    if (isPlayingRecording) {
+      await _player.stop();
+      if (mounted) setState(() => isPlayingRecording = false);
       return;
     }
 
+    await _player.stop();
+    await _player.play(recordingSource(_recordingPath!));
+    if (mounted) setState(() => isPlayingRecording = true);
+  }
+
+  Future<void> toggleReferencePlayback() async {
+    final path = alphabetReferenceAudioAssets[widget.target];
+    if (path == null) return;
+
+    if (_isPlayingReference) {
+      await _player.stop();
+      if (mounted) setState(() => _isPlayingReference = false);
+      return;
+    }
+
+    await _player.stop();
+    await _player.play(AssetSource(path));
+    if (mounted) setState(() => _isPlayingReference = true);
+  }
+
+  Future<void> toggleRecording() async {
+    if (isRecording) {
+      timer?.cancel();
+      final path = await _recorder.stop();
+      if (mounted) {
+        setState(() {
+          isRecording = false;
+          _recordingPath = path;
+          _evaluation = null;
+          _evaluationError = path == null
+              ? 'Recording could not be saved.'
+              : null;
+        });
+      }
+      return;
+    }
+
+    final allowed = await _recorder.hasPermission();
+    if (!allowed) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Microphone permission is required.')),
+        );
+      }
+      return;
+    }
+
+    elapsed = Duration.zero;
+    await _player.stop();
+    if (_recordingPath != null) {
+      deleteRecording(_recordingPath!);
+    }
+    final path = recordingTempPath('swar');
+    await _recorder.start(
+      RecordConfig(
+        encoder: recordingEncoder(),
+        sampleRate: 44100,
+        numChannels: 1,
+      ),
+      path: path,
+    );
+
+    if (!mounted) return;
     setState(() {
       isRecording = true;
       hasSubmitted = false;
+      _recordingPath = null;
+      _evaluation = null;
+      _evaluationError = null;
     });
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
@@ -50,37 +153,117 @@ class _PracticeScreenState extends State<PracticeScreen> {
     });
   }
 
-  void resetRecording() {
+  Future<void> resetRecording() async {
     timer?.cancel();
+    await _player.stop();
+    if (isRecording) {
+      final path = await _recorder.stop();
+      if (path != null) deleteRecording(path);
+    }
+    if (_recordingPath != null) {
+      deleteRecording(_recordingPath!);
+    }
     setState(() {
       elapsed = Duration.zero;
       isRecording = false;
       hasSubmitted = false;
+      isPlayingRecording = false;
+      _isPlayingReference = false;
+      _recordingPath = null;
+      _evaluation = null;
+      _evaluationError = null;
     });
+  }
+
+  Future<void> submitEvaluation() async {
+    final recordingPath = _recordingPath;
+    if (recordingPath == null ||
+        alphabetReferenceAudioAssets[widget.target] == null) {
+      return;
+    }
+
+    setState(() {
+      _isEvaluating = true;
+      _evaluationError = null;
+      _evaluation = null;
+    });
+
+    try {
+      final result = await evaluatePronunciation(
+        referenceId: 'alphabet:${widget.target}',
+        recordingPath: recordingPath,
+      );
+      await PracticeProgressStore.instance.recordAttempt(
+        referenceId: 'alphabet:${widget.target}',
+        score: result.similarityScore,
+        durationSeconds: elapsed.inSeconds,
+      );
+      if (mounted) {
+        setState(() {
+          _evaluation = result;
+          hasSubmitted = true;
+        });
+      }
+    } on PronunciationEvaluationException catch (error) {
+      if (mounted) setState(() => _evaluationError = error.message);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _evaluationError =
+              'Could not complete the evaluation or save progress: $error',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isEvaluating = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final referenceAvailable = alphabetReferenceAudioAssets.containsKey(
+      widget.target,
+    );
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
         child: Column(
           children: [
-            const _PracticeHeader(),
+            _PracticeHeader(
+              target: widget.target,
+              transliteration: widget.transliteration,
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _SoundCard(),
+                    _SoundCard(
+                      target: widget.target,
+                      transliteration: widget.transliteration,
+                    ),
                     const SizedBox(height: 26),
                     const _PracticeSectionLabel(
                       title: 'श्रवणम्',
                       subtitle: 'LISTEN CAREFULLY',
                     ),
                     const SizedBox(height: 12),
-                    const _ListenCard(),
+                    _ListenCard(
+                      target: widget.target,
+                      canPlay: referenceAvailable,
+                      isPlaying: _isPlayingReference,
+                      onPlay: toggleReferencePlayback,
+                    ),
+                    if (!referenceAvailable) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'No standalone reference audio is available for ${widget.target}; evaluation is disabled.',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF77716A),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 29),
                     const _GoldSeparator(),
                     const SizedBox(height: 27),
@@ -93,20 +276,36 @@ class _PracticeScreenState extends State<PracticeScreen> {
                       isRecording: isRecording,
                       elapsed: elapsed,
                       hasSubmitted: hasSubmitted,
+                      canPlay: _recordingPath != null,
+                      isPlayingRecording: isPlayingRecording,
+                      isSubmitting: _isEvaluating,
+                      canSubmit: _recordingPath != null && referenceAvailable,
                       onRecord: toggleRecording,
+                      onPlay: toggleRecordingPlayback,
                       onReset: resetRecording,
-                      onSubmit: () {
-                        if (elapsed == Duration.zero) return;
-                        setState(() {
-                          timer?.cancel();
-                          isRecording = false;
-                          hasSubmitted = true;
-                        });
-                      },
+                      onSubmit: submitEvaluation,
                     ),
+                    if (_isEvaluating) ...[
+                      const SizedBox(height: 16),
+                      const Center(child: CircularProgressIndicator()),
+                    ],
+                    if (_evaluationError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _evaluationError!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFB3261E),
+                        ),
+                      ),
+                    ],
+                    if (_evaluation != null) ...[
+                      const SizedBox(height: 16),
+                      _EvaluationScoreCard(evaluation: _evaluation!),
+                    ],
                     const SizedBox(height: 16),
                     const Text(
-                      'Recording and evaluation use mock data in this prototype.',
+                      'Your recording is sent to the configured backend for acoustic comparison, not phonetic diagnosis.',
                       style: TextStyle(fontSize: 11, color: Color(0xFF77716A)),
                     ),
                   ],
@@ -122,7 +321,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
 }
 
 class _PracticeHeader extends StatelessWidget {
-  const _PracticeHeader();
+  final String target;
+  final String transliteration;
+
+  const _PracticeHeader({required this.target, required this.transliteration});
 
   @override
   Widget build(BuildContext context) {
@@ -148,20 +350,20 @@ class _PracticeHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Practice: ट',
-                style: TextStyle(
+                'Practice: $target',
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: _PracticeScreenState.brown,
                 ),
               ),
               Text(
-                'मूर्धन्य · Retroflex',
-                style: TextStyle(fontSize: 11, color: Color(0xFF77716A)),
+                transliteration,
+                style: const TextStyle(fontSize: 11, color: Color(0xFF77716A)),
               ),
             ],
           ),
@@ -189,7 +391,10 @@ class _PracticeHeader extends StatelessWidget {
 }
 
 class _SoundCard extends StatelessWidget {
-  const _SoundCard();
+  final String target;
+  final String transliteration;
+
+  const _SoundCard({required this.target, required this.transliteration});
 
   @override
   Widget build(BuildContext context) {
@@ -218,18 +423,18 @@ class _SoundCard extends StatelessWidget {
           ),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
+            children: [
               Text(
-                'ट',
-                style: TextStyle(
+                target,
+                style: const TextStyle(
                   fontSize: 66,
                   height: 1,
                   color: _PracticeScreenState.brown,
                 ),
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
-                'ṭa',
+                transliteration,
                 style: TextStyle(fontSize: 12, color: Color(0xFF77716A)),
               ),
             ],
@@ -284,7 +489,17 @@ class _PracticeSectionLabel extends StatelessWidget {
 }
 
 class _ListenCard extends StatelessWidget {
-  const _ListenCard();
+  final String target;
+  final bool canPlay;
+  final bool isPlaying;
+  final VoidCallback onPlay;
+
+  const _ListenCard({
+    required this.target,
+    required this.canPlay,
+    required this.isPlaying,
+    required this.onPlay,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -298,27 +513,28 @@ class _ListenCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: const BoxDecoration(
-              color: _PracticeScreenState.blue,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.play_arrow_rounded,
+          IconButton(
+            onPressed: canPlay ? onPlay : null,
+            icon: Icon(
+              isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
               color: Colors.white,
               size: 29,
             ),
+            style: IconButton.styleFrom(
+              backgroundColor: canPlay
+                  ? _PracticeScreenState.blue
+                  : const Color(0xFFBDB7AC),
+              fixedSize: const Size(46, 46),
+            ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '🔊 Play correct pronunciation',
+                  'Play correct pronunciation · $target',
                   style: TextStyle(
                     fontSize: 13,
                     color: _PracticeScreenState.brown,
@@ -327,7 +543,7 @@ class _ListenCard extends StatelessWidget {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  'मूर्धन्य · ṭa-mātar',
+                  'Existing Sanskrit reference recording',
                   style: TextStyle(fontSize: 11, color: Color(0xFF77716A)),
                 ),
                 SizedBox(height: 8),
@@ -352,11 +568,80 @@ class _ListenCard extends StatelessWidget {
   }
 }
 
+class _EvaluationScoreCard extends StatelessWidget {
+  final PronunciationEvaluation evaluation;
+
+  const _EvaluationScoreCard({required this.evaluation});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFDF8),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE7DECD)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+              color: Color(0x1AC79B45),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              evaluation.scoreDisplay,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF354A82),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  evaluation.scoreLabel,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF4D4033),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  evaluation.feedback,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF77716A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _RecordingCard extends StatelessWidget {
   final bool isRecording;
   final Duration elapsed;
   final bool hasSubmitted;
+  final bool canPlay;
+  final bool isPlayingRecording;
+  final bool isSubmitting;
+  final bool canSubmit;
   final VoidCallback onRecord;
+  final VoidCallback onPlay;
   final VoidCallback onReset;
   final VoidCallback onSubmit;
 
@@ -364,7 +649,12 @@ class _RecordingCard extends StatelessWidget {
     required this.isRecording,
     required this.elapsed,
     required this.hasSubmitted,
+    required this.canPlay,
+    required this.isPlayingRecording,
+    required this.isSubmitting,
+    required this.canSubmit,
     required this.onRecord,
+    required this.onPlay,
     required this.onReset,
     required this.onSubmit,
   });
@@ -390,7 +680,7 @@ class _RecordingCard extends StatelessWidget {
       child: Column(
         children: [
           InkWell(
-            onTap: onRecord,
+            onTap: isSubmitting ? null : onRecord,
             customBorder: const CircleBorder(),
             child: Container(
               width: 106,
@@ -430,6 +720,26 @@ class _RecordingCard extends StatelessWidget {
             'उच्चारय कुरु',
             style: TextStyle(fontSize: 12, color: Color(0xFF77716A)),
           ),
+          if (canPlay) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onPlay,
+              icon: Icon(
+                isPlayingRecording
+                    ? Icons.stop_circle_outlined
+                    : Icons.play_circle_outline_rounded,
+                size: 20,
+              ),
+              label: Text(
+                isPlayingRecording ? 'Stop playback' : 'Hear my recording',
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _PracticeScreenState.blue,
+                side: const BorderSide(color: _PracticeScreenState.border),
+                minimumSize: const Size(190, 42),
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -456,7 +766,7 @@ class _RecordingCard extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: onReset,
+                  onPressed: isSubmitting ? null : onReset,
                   icon: const Icon(Icons.replay_rounded, size: 17),
                   label: const Text('Reset'),
                   style: OutlinedButton.styleFrom(
@@ -469,16 +779,26 @@ class _RecordingCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: elapsed == Duration.zero ? null : onSubmit,
+                  onPressed: canSubmit && !isSubmitting && !isRecording
+                      ? onSubmit
+                      : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFC18F),
+                    backgroundColor: hasSubmitted
+                        ? const Color(0xFFE7A13B)
+                        : const Color(0xFFFFC18F),
                     foregroundColor: _PracticeScreenState.brown,
                     disabledBackgroundColor: const Color(0xFFFFC18F),
                     disabledForegroundColor: const Color(0x88776B5D),
                     elevation: 0,
                     minimumSize: const Size(0, 46),
                   ),
-                  child: const Text('Submit'),
+                  child: isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(hasSubmitted ? 'Retry' : 'Evaluate'),
                 ),
               ),
             ],

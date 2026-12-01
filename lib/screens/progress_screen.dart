@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/bottom_nav.dart';
+import '../services/practice_progress_store.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key});
@@ -14,88 +15,140 @@ class ProgressScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: bg,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _header(),
+    final progressStore = PracticeProgressStore.instance;
+    return FutureBuilder<void>(
+      future: progressStore.load(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Scaffold(
+            backgroundColor: bg,
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Could not load your practice progress: ${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          );
+        }
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            backgroundColor: bg,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-              const SizedBox(height: 20),
+        return AnimatedBuilder(
+          animation: progressStore,
+          builder: (context, _) {
+            final progress = progressStore.progress;
+            final days = progress.lastSevenDays;
+            final minutes = days.map(progress.practiceMinutesOn).toList();
+            final accuracy = days.map(progress.averageAccuracyOn).toList();
+            final exercises = days.map(progress.completedExercisesOn).toList();
+            final averageAccuracy = progress.averageAccuracy;
 
-              // STAT CARDS
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.55,
-                children: const [
-                  _StatCard(
-                    value: '87%',
-                    label: 'Pronunciation accuracy',
-                    dark: true,
+            return Scaffold(
+              backgroundColor: bg,
+              body: SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _header(),
+
+                      const SizedBox(height: 20),
+
+                      // STAT CARDS
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 1.55,
+                        children: [
+                          _StatCard(
+                            value: averageAccuracy == null
+                                ? '—'
+                                : '${averageAccuracy.round()}%',
+                            label: 'Average pronunciation score',
+                            dark: true,
+                          ),
+                          _StatCard(
+                            value: '${progress.completedExercises}',
+                            label: 'Exercises completed',
+                          ),
+                          _StatCard(
+                            value: '${progress.currentStreak} days',
+                            label: 'Practice streak',
+                            saffron: true,
+                          ),
+                          _StatCard(
+                            value: '${progress.wordsPracticed}',
+                            label: 'Words practiced',
+                            deva: 'शब्दाः',
+                          ),
+                        ],
+                      ),
+
+                      const _SectionHeader(
+                        deva: 'साप्ताहिक अभ्यासः',
+                        english: 'Recording time (minutes)',
+                      ),
+
+                      _ChartCard(
+                        child: _BarChart(values: minutes, days: days),
+                      ),
+
+                      const _SectionHeader(
+                        deva: 'उच्चारण शुद्धिः',
+                        english: 'Daily pronunciation score',
+                      ),
+
+                      _ChartCard(child: _AccuracyChart(values: accuracy)),
+
+                      const _SectionHeader(
+                        deva: 'पाठाः पूर्णाः',
+                        english: 'Lessons completed',
+                      ),
+
+                      _ChartCard(
+                        height: 190,
+                        child: _LessonsChart(values: exercises),
+                      ),
+
+                      const _SectionHeader(
+                        deva: 'दुर्बल ध्वनयः',
+                        english: 'Weak sounds to revisit',
+                      ),
+
+                      _weakSounds(progress),
+
+                      const SizedBox(height: 30),
+
+                      const Divider(color: border),
+
+                      const SizedBox(height: 10),
+
+                      const _SectionHeader(
+                        deva: 'उपलब्धयः',
+                        english: 'Achievements',
+                      ),
+
+                      _achievements(progress),
+                    ],
                   ),
-                  _StatCard(value: '24', label: 'Lessons completed'),
-                  _StatCard(
-                    value: '7 days',
-                    label: 'Practice streak',
-                    saffron: true,
-                  ),
-                  _StatCard(
-                    value: '126',
-                    label: 'Words mastered',
-                    deva: 'शब्दाः',
-                  ),
-                ],
+                ),
               ),
-
-              const _SectionHeader(
-                deva: 'साप्ताहिक अभ्यासः',
-                english: 'Weekly practice (minutes)',
-              ),
-
-              _ChartCard(child: _BarChart()),
-
-              const _SectionHeader(
-                deva: 'उच्चारण शुद्धिः',
-                english: 'Pronunciation accuracy',
-              ),
-
-              _ChartCard(child: _AccuracyChart()),
-
-              const _SectionHeader(
-                deva: 'पाठाः पूर्णाः',
-                english: 'Lessons completed',
-              ),
-
-              _ChartCard(height: 190, child: _LessonsChart()),
-
-              const _SectionHeader(
-                deva: 'दुर्बल ध्वनयः',
-                english: 'Weak sounds to revisit',
-              ),
-
-              _weakSounds(),
-
-              const SizedBox(height: 30),
-
-              const Divider(color: border),
-
-              const SizedBox(height: 10),
-
-              const _SectionHeader(deva: 'उपलब्धयः', english: 'Achievements'),
-
-              _achievements(),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: const BottomNav(currentIndex: 3),
+              bottomNavigationBar: const BottomNav(currentIndex: 3),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -120,16 +173,16 @@ class ProgressScreen extends StatelessWidget {
     );
   }
 
-  Widget _weakSounds() {
-    const sounds = [
-      ['ट', 62],
-      ['ठ', 58],
-      ['ड', 66],
-      ['ढ', 54],
-      ['ण', 69],
-      ['ष', 64],
-    ];
-
+  Widget _weakSounds(PracticeProgress progress) {
+    final sounds = progress.weakestSounds.take(6).toList();
+    if (sounds.isEmpty) {
+      return const _ChartCard(
+        height: 90,
+        child: Center(
+          child: Text('Evaluate alphabet practice to see sound scores.'),
+        ),
+      );
+    }
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -140,7 +193,7 @@ class ProgressScreen extends StatelessWidget {
       ),
       child: Column(
         children: sounds.map((sound) {
-          final value = sound[1] as int;
+          final value = sound.score.round();
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 13),
@@ -156,7 +209,7 @@ class ProgressScreen extends StatelessWidget {
                     border: Border.all(color: border),
                   ),
                   child: Text(
-                    sound[0] as String,
+                    sound.sound,
                     style: const TextStyle(fontSize: 21, color: blue),
                   ),
                 ),
@@ -167,7 +220,7 @@ class ProgressScreen extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: LinearProgressIndicator(
-                      value: value / 100,
+                      value: (value / 100).clamp(0, 1).toDouble(),
                       minHeight: 8,
                       backgroundColor: border,
                       color: terracotta,
@@ -193,13 +246,34 @@ class ProgressScreen extends StatelessWidget {
     );
   }
 
-  Widget _achievements() {
-    const achievements = [
-      ['🏆', 'प्रथम स्वरः', 'First Sound', true],
-      ['🔥', 'अभ्यास योगी', '7 Day Streak', true],
-      ['🎙️', 'शुद्ध वाणी', 'Pronunciation Master', true],
-      ['📜', 'संस्कृत साधक', 'Sanskrit Learner', false],
-      ['🏅', 'उच्चारण सिद्धि', 'Pronunciation Excellence', false],
+  Widget _achievements(PracticeProgress progress) {
+    final accuracy = progress.averageAccuracy;
+    final achievements = [
+      [
+        '🏆',
+        'प्रथम अभ्यासः',
+        'First evaluated practice',
+        progress.attemptCount > 0,
+      ],
+      ['🔥', 'अभ्यास योगी', '7 day streak', progress.currentStreak >= 7],
+      [
+        '🎙️',
+        'शब्द अभ्यासः',
+        '10 exercises completed',
+        progress.completedExercises >= 10,
+      ],
+      [
+        '📜',
+        'शुद्ध वाणी',
+        'Average score at least 90%',
+        accuracy != null && accuracy >= 90,
+      ],
+      [
+        '🏅',
+        'सप्ताह साधक',
+        'Active every day this week',
+        progress.activeDaysThisWeek == 7,
+      ],
     ];
 
     return GridView.count(
@@ -386,12 +460,18 @@ class _ChartCard extends StatelessWidget {
 }
 
 class _BarChart extends StatelessWidget {
-  const _BarChart();
+  const _BarChart({required this.values, required this.days});
+
+  final List<int> values;
+  final List<DateTime> days;
 
   @override
   Widget build(BuildContext context) {
-    const values = [18, 24, 12, 30, 26, 34, 22];
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final maximum = values.fold<int>(
+      1,
+      (current, value) => value > current ? value : current,
+    );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -404,7 +484,7 @@ class _BarChart extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.bottomCenter,
                   child: FractionallySizedBox(
-                    heightFactor: values[i] / 40,
+                    heightFactor: values[i] / maximum,
                     child: Container(
                       width: 25,
                       decoration: const BoxDecoration(
@@ -419,7 +499,7 @@ class _BarChart extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                days[i],
+                weekdayLabels[days[i].weekday - 1],
                 style: const TextStyle(fontSize: 10, color: Colors.grey),
               ),
             ],
@@ -431,13 +511,18 @@ class _BarChart extends StatelessWidget {
 }
 
 class _AccuracyChart extends StatelessWidget {
-  const _AccuracyChart();
+  const _AccuracyChart({required this.values});
+
+  final List<double?> values;
 
   @override
   Widget build(BuildContext context) {
+    if (values.every((value) => value == null)) {
+      return const Center(child: Text('No scored practices yet.'));
+    }
     return CustomPaint(
       painter: _LineChartPainter(
-        values: const [78, 81, 79, 85, 88, 90, 87],
+        values: values,
         color: const Color(0xFF354A82),
       ),
       child: const SizedBox.expand(),
@@ -446,15 +531,22 @@ class _AccuracyChart extends StatelessWidget {
 }
 
 class _LessonsChart extends StatelessWidget {
-  const _LessonsChart();
+  const _LessonsChart({required this.values});
+
+  final List<int> values;
 
   @override
   Widget build(BuildContext context) {
+    if (values.every((value) => value == 0)) {
+      return const Center(child: Text('No completed exercises yet.'));
+    }
     return CustomPaint(
       painter: _LineChartPainter(
-        values: const [3, 5, 4, 6, 6],
+        values: values.map((value) => value.toDouble()).toList(),
         color: const Color(0xFFE7A13B),
-        maxValue: 7,
+        maxValue: values
+            .fold<int>(1, (current, value) => value > current ? value : current)
+            .toDouble(),
       ),
       child: const SizedBox.expand(),
     );
@@ -462,7 +554,7 @@ class _LessonsChart extends StatelessWidget {
 }
 
 class _LineChartPainter extends CustomPainter {
-  final List<int> values;
+  final List<double?> values;
   final Color color;
   final double? maxValue;
 
@@ -471,7 +563,6 @@ class _LineChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final max = maxValue ?? 100;
-    final min = maxValue == null ? 50.0 : 0.0;
 
     final paint = Paint()
       ..color = color
@@ -479,36 +570,37 @@ class _LineChartPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
-    final path = Path();
-
-    for (int i = 0; i < values.length; i++) {
-      final x = i * size.width / (values.length - 1);
-      final normalized = (values[i] - min) / (max - min);
-
-      final y = size.height - normalized * size.height;
-
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-
-    canvas.drawPath(path, paint);
-
     final dotPaint = Paint()..color = color;
-
+    Offset? previousPoint;
     for (int i = 0; i < values.length; i++) {
-      final x = i * size.width / (values.length - 1);
-      final normalized = (values[i] - min) / (max - min);
-      final y = size.height - normalized * size.height;
+      final value = values[i];
+      if (value == null) {
+        previousPoint = null;
+        continue;
+      }
 
-      canvas.drawCircle(Offset(x, y), 4, dotPaint);
+      final x = i * size.width / (values.length - 1).clamp(1, values.length);
+      final normalized = (value.clamp(0, max) / max).toDouble();
+      final point = Offset(x, size.height - normalized * size.height);
+      if (previousPoint != null) {
+        canvas.drawLine(previousPoint, point, paint);
+      }
+      canvas.drawCircle(point, 4, dotPaint);
+      previousPoint = point;
     }
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return false;
+    if (oldDelegate is! _LineChartPainter ||
+        oldDelegate.color != color ||
+        oldDelegate.maxValue != maxValue ||
+        oldDelegate.values.length != values.length) {
+      return true;
+    }
+    return List.generate(
+      values.length,
+      (index) => index,
+    ).any((index) => oldDelegate.values[index] != values[index]);
   }
 }

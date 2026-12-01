@@ -389,7 +389,7 @@ const Map<String, List<String?>> _swarWordAudio = {
     'sounds/words/swar/02_word_03_nanda.wav',
   ],
   'इ': [
-    null,
+    'sounds/words/swar/03_i_01_indu.wav',
     'sounds/words/swar/03_i_02_icch.wav',
     'sounds/words/swar/03_i_03_iti.wav',
   ],
@@ -398,19 +398,33 @@ const Map<String, List<String?>> _swarWordAudio = {
     'sounds/words/swar/04_word_02_k.wav',
     null,
   ],
-  'उ': [null, 'sounds/words/swar/05_u_02_udy_nam.wav', null],
+  'उ': [
+    'sounds/words/swar/05_u_01_udakam.wav',
+    'sounds/words/swar/05_u_02_udy_nam.wav',
+    'sounds/words/swar/05_u_03_u_ra.wav',
+  ],
   'ऊ': [
     'sounds/words/swar/06_word_01_r.wav',
     'sounds/words/swar/06_word_02_m.wav',
     'sounds/words/swar/06_word_03_ru.wav',
   ],
-  'ऋ': [null, 'sounds/words/swar/07_word_02_tu.wav', null],
+  'ऋ': [
+    'sounds/words/swar/07_word_01_i.wav',
+    'sounds/words/swar/07_word_02_tu.wav',
+    'sounds/words/swar/07_word_03_am.wav',
+  ],
   'ॠ': [
     'sounds/words/swar/08_word_01_k_ra.wav',
     'sounds/words/swar/08_word_02_bheda.wav',
   ],
-  'ऌ': [null, 'sounds/words/swar/09_word_02_k_ptam.wav'],
-  'ॡ': [null, null],
+  'ऌ': [
+    'sounds/words/swar/09_word_01_k_ra.wav',
+    'sounds/words/swar/09_word_02_k_ptam.wav',
+  ],
+  'ॡ': [
+    'sounds/words/swar/10_word_01_k_ra.wav',
+    'sounds/words/swar/10_word_02_bheda.wav',
+  ],
   'ए': [
     'sounds/words/swar/11_e_01_eka.wav',
     'sounds/words/swar/11_e_02_eva.wav',
@@ -445,7 +459,7 @@ const Map<String, List<String?>> _swarWordAudio = {
 
 const Map<String, List<String?>> _vyanjanWordAudio = {
   'क': [
-    null,
+    'sounds/words/vyanjan/01_ka_01_kamalam.wav',
     'sounds/words/vyanjan/01_ka_02_kapi.wav',
     'sounds/words/vyanjan/01_ka_03_kath.wav',
   ],
@@ -454,7 +468,11 @@ const Map<String, List<String?>> _vyanjanWordAudio = {
     'sounds/words/vyanjan/02_kha_02_kha_ga.wav',
     'sounds/words/vyanjan/02_kha_03_khanati.wav',
   ],
-  'ग': [null, null, 'sounds/words/vyanjan/03_ga_03_gaganam.wav'],
+  'ग': [
+    'sounds/words/vyanjan/03_ga_01_gaja.wav',
+    null,
+    'sounds/words/vyanjan/03_ga_03_gaganam.wav',
+  ],
   'घ': [
     'sounds/words/vyanjan/04_gha_01_gha_a.wav',
     'sounds/words/vyanjan/04_gha_02_ghana.wav',
@@ -470,27 +488,51 @@ const Map<String, List<String?>> _vyanjanWordAudio = {
     'sounds/words/vyanjan/06_ca_02_cakram.wav',
     'sounds/words/vyanjan/06_ca_03_calati.wav',
   ],
-  'छ': ['sounds/words/vyanjan/07_cha_01_chatram.wav', null, null],
+  'छ': [
+    'sounds/words/vyanjan/07_cha_01_chatram.wav',
+    null,
+    'sounds/words/vyanjan/07_cha_03_ch_tra.wav',
+  ],
   'ज': [
     'sounds/words/vyanjan/08_ja_01_jalam.wav',
-    null,
+    'sounds/words/vyanjan/08_ja_02_jana.wav',
     'sounds/words/vyanjan/08_ja_03_japa.wav',
+  ],
+  'झ': [
+    'sounds/words/vyanjan/09_jha_01_jha_a.wav',
+    'sounds/words/vyanjan/09_jha_02_jha_k_ra.wav',
   ],
   'ञ': [
     'sounds/words/vyanjan/10_a_01_pa_ca.wav',
-    null,
+    'sounds/words/vyanjan/10_a_02_a_jali.wav',
     'sounds/words/vyanjan/10_a_03_sa_caya.wav',
   ],
-  'ट': [null, null, 'sounds/words/vyanjan/11_a_03_gha_ik.wav'],
-  'ठ': [null, 'sounds/words/vyanjan/12_ha_02_ka_ha.wav', null],
-  'ड': [null, null, 'sounds/words/vyanjan/13_a_03_vi_la.wav'],
+  'ट': [
+    'sounds/words/vyanjan/11_a_01_a_ka.wav',
+    'sounds/words/vyanjan/11_a_02_i_ibha.wav',
+    'sounds/words/vyanjan/11_a_03_gha_ik.wav',
+  ],
+  'ठ': [
+    'sounds/words/vyanjan/12_ha_01_hak_ra.wav',
+    'sounds/words/vyanjan/12_ha_02_ka_ha.wav',
+    'sounds/words/vyanjan/12_ha_03_p_ham.wav',
+  ],
+  'ड': [
+    'sounds/words/vyanjan/13_a_01_amaru.wav',
+    'sounds/words/vyanjan/13_a_02_kin.wav',
+    'sounds/words/vyanjan/13_a_03_vi_la.wav',
+  ],
+  'ढ': [
+    'sounds/words/vyanjan/14_ha_01_hakk.wav',
+    'sounds/words/vyanjan/14_ha_02_prau_ha.wav',
+  ],
   'ण': [
     'sounds/words/vyanjan/15_a_01_ga_a.wav',
     'sounds/words/vyanjan/15_a_02_ma_i.wav',
     'sounds/words/vyanjan/15_a_03_var_a.wav',
   ],
   'त': [
-    null,
+    'sounds/words/vyanjan/16_ta_01_taru.wav',
     'sounds/words/vyanjan/16_ta_02_t_r.wav',
     'sounds/words/vyanjan/16_ta_03_tapa.wav',
   ],
@@ -499,19 +541,36 @@ const Map<String, List<String?>> _vyanjanWordAudio = {
     'sounds/words/vyanjan/17_tha_02_sth_nam.wav',
     'sounds/words/vyanjan/17_tha_03_patha.wav',
   ],
+  'द': [
+    'sounds/words/vyanjan/18_da_01_danta.wav',
+    'sounds/words/vyanjan/18_da_02_dinam.wav',
+    'sounds/words/vyanjan/18_da_03_deva.wav',
+  ],
   'ध': [
-    null,
+    'sounds/words/vyanjan/19_dha_01_dhanam.wav',
     'sounds/words/vyanjan/19_dha_02_dharma.wav',
     'sounds/words/vyanjan/19_dha_03_dh_r.wav',
   ],
-  'न': [null, null, 'sounds/words/vyanjan/20_na_03_nayanam.wav'],
+  'न': [
+    'sounds/words/vyanjan/20_na_01_nad.wav',
+    'sounds/words/vyanjan/20_na_02_nara.wav',
+    'sounds/words/vyanjan/20_na_03_nayanam.wav',
+  ],
   'प': [
     null,
     'sounds/words/vyanjan/21_pa_02_pustakam.wav',
     'sounds/words/vyanjan/21_pa_03_pavana.wav',
   ],
-  'फ': ['sounds/words/vyanjan/22_pha_01_phalam.wav', null, null],
-  'ब': ['sounds/words/vyanjan/23_ba_01_b_la.wav', null, null],
+  'फ': [
+    'sounds/words/vyanjan/22_pha_01_phalam.wav',
+    'sounds/words/vyanjan/22_pha_02_phena.wav',
+    null,
+  ],
+  'ब': [
+    'sounds/words/vyanjan/23_ba_01_b_la.wav',
+    'sounds/words/vyanjan/23_ba_02_balam.wav',
+    'sounds/words/vyanjan/23_ba_03_bilam.wav',
+  ],
   'भ': [
     'sounds/words/vyanjan/24_bha_01_bhavanam.wav',
     'sounds/words/vyanjan/24_bha_02_bh_nu.wav',
@@ -520,14 +579,18 @@ const Map<String, List<String?>> _vyanjanWordAudio = {
   'म': [
     'sounds/words/vyanjan/25_ma_01_m_t.wav',
     'sounds/words/vyanjan/25_ma_02_mitram.wav',
-    null,
+    'sounds/words/vyanjan/25_ma_03_madhu.wav',
   ],
   'य': [
     'sounds/words/vyanjan/26_ya_01_yaj_a.wav',
     'sounds/words/vyanjan/26_ya_02_yoga.wav',
+    'sounds/words/vyanjan/26_ya_03_y_tr.wav',
+  ],
+  'र': [
+    'sounds/words/vyanjan/27_ra_01_ratha.wav',
+    'sounds/words/vyanjan/27_ra_02_r_j.wav',
     null,
   ],
-  'र': [null, 'sounds/words/vyanjan/27_ra_02_r_j.wav', null],
   'ल': [
     'sounds/words/vyanjan/28_la_01_lat.wav',
     'sounds/words/vyanjan/28_la_02_lak_m.wav',
@@ -550,12 +613,12 @@ const Map<String, List<String?>> _vyanjanWordAudio = {
   ],
   'स': [
     'sounds/words/vyanjan/32_sa_01_s_rya.wav',
-    null,
+    'sounds/words/vyanjan/32_sa_02_sara.wav',
     'sounds/words/vyanjan/32_sa_03_sakh.wav',
   ],
   'ह': [
     'sounds/words/vyanjan/33_ha_01_hari.wav',
-    null,
+    'sounds/words/vyanjan/33_ha_02_ha_sa.wav',
     'sounds/words/vyanjan/33_ha_03_hasta.wav',
   ],
 };
@@ -826,7 +889,9 @@ class _PracticeWordCardState extends State<_PracticeWordCard> {
     super.initState();
     _audioPlayer = AudioPlayer();
     _audioPlayer.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _isPlaying = false);
+      if (mounted) {
+        setState(() => _isPlaying = false);
+      }
     });
   }
 
@@ -857,98 +922,112 @@ class _PracticeWordCardState extends State<_PracticeWordCard> {
   Widget build(BuildContext context) {
     final hasAudio = widget.audioAsset != null;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(15, 15, 12, 15),
-      decoration: BoxDecoration(
-        color: PracticeWordsScreen.card,
-        borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: PracticeWordsScreen.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x09000000),
-            blurRadius: 9,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 29,
-            height: 29,
-            decoration: const BoxDecoration(
-              color: Color(0x18C79B45),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              '${widget.number}',
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: PracticeWordsScreen.brown,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(15, 15, 12, 15),
+          decoration: BoxDecoration(
+            color: PracticeWordsScreen.card,
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(color: PracticeWordsScreen.border),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x09000000),
+                blurRadius: 9,
+                offset: Offset(0, 3),
               ),
-            ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.sanskrit,
-                  style: const TextStyle(
-                    fontSize: 23,
-                    height: 1.2,
-                    color: PracticeWordsScreen.brown,
-                    fontWeight: FontWeight.w500,
-                  ),
+          child: Row(
+            children: [
+              Container(
+                width: 29,
+                height: 29,
+                decoration: const BoxDecoration(
+                  color: Color(0x18C79B45),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.transliteration,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: PracticeWordsScreen.blue,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  widget.meaning,
+                alignment: Alignment.center,
+                child: Text(
+                  '${widget.number}',
                   style: const TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF77716A),
+                    fontWeight: FontWeight.w600,
+                    color: PracticeWordsScreen.brown,
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            color: hasAudio ? const Color(0x15354A82) : const Color(0x108A8175),
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: hasAudio ? _playAudio : null,
-              child: SizedBox(
-                width: 42,
-                height: 42,
-                child: Icon(
-                  !hasAudio
-                      ? Icons.volume_off_rounded
-                      : (_isPlaying
-                            ? Icons.volume_up_rounded
-                            : Icons.play_arrow_rounded),
-                  color: hasAudio
-                      ? PracticeWordsScreen.blue
-                      : const Color(0xFFB7AFA3),
-                  size: 25,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.sanskrit,
+                      style: const TextStyle(
+                        fontSize: 23,
+                        height: 1.2,
+                        color: PracticeWordsScreen.brown,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.transliteration,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: PracticeWordsScreen.blue,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      widget.meaning,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF77716A),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Material(
+                color: hasAudio
+                    ? const Color(0x15354A82)
+                    : const Color(0x108A8175),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: hasAudio ? _playAudio : null,
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(
+                      !hasAudio
+                          ? Icons.volume_off_rounded
+                          : (_isPlaying
+                                ? Icons.volume_up_rounded
+                                : Icons.play_arrow_rounded),
+                      color: hasAudio
+                          ? PracticeWordsScreen.blue
+                          : const Color(0xFFB7AFA3),
+                      size: 23,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (!hasAudio) ...[
+          const SizedBox(height: 6),
+          const Text(
+            'Reference audio is not available yet.',
+            style: TextStyle(fontSize: 10, color: Color(0xFF77716A)),
           ),
         ],
-      ),
+      ],
     );
   }
 }

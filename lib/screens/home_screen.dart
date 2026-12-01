@@ -5,6 +5,9 @@ import 'practice_screen.dart';
 import 'practice_sentences_screen.dart';
 import 'practice_words_screen.dart';
 import '../widgets/bottom_nav.dart';
+import '../services/user_identity.dart';
+import '../services/practice_progress_store.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -18,13 +21,65 @@ class HomeScreen extends StatelessWidget {
   static const terracotta = Color(0xFFC66A45);
   static const border = Color(0xFFE7DECD);
 
-  final int streak = 7;
-  final int completed = 3;
-  final int total = 5;
-
   @override
   Widget build(BuildContext context) {
-    final percentage = ((completed / total) * 100).round();
+    final progressStore = PracticeProgressStore.instance;
+    return FutureBuilder<void>(
+      future: progressStore.load(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _progressLoadError(context, snapshot.error!);
+        }
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            backgroundColor: background,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return AnimatedBuilder(
+          animation: progressStore,
+          builder: (context, _) =>
+              _buildDashboard(context, progressStore.progress),
+        );
+      },
+    );
+  }
+
+  Widget _progressLoadError(BuildContext context, Object error) {
+    return Scaffold(
+      backgroundColor: background,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Could not load your practice progress.'),
+              const SizedBox(height: 8),
+              Text('$error', textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pushReplacement(
+                  MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+                ),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDashboard(BuildContext context, PracticeProgress progress) {
+    const dailyGoal = 5;
+    final completed = progress.completedExercisesOn(DateTime.now());
+    final progressFraction = (completed / dailyGoal).clamp(0.0, 1.0).toDouble();
+    final percentage = (progressFraction * 100).round();
+    final streak = progress.currentStreak;
+    final weakestSounds = progress.weakestSounds;
+    final focusSound = weakestSounds.isEmpty ? null : weakestSounds.first.sound;
+    final userName = currentUserDisplayName();
 
     return Scaffold(
       backgroundColor: background,
@@ -40,23 +95,54 @@ class HomeScreen extends StatelessWidget {
                     // ─────────────────────────────
                     // GREETING
                     // ─────────────────────────────
-                    const Text(
-                      'नमस्ते, Hasit 👋',
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w600,
-                        color: brown,
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      'Continue your Sanskrit journey.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey.shade600,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'नमस्ते, $userName 🙏',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.w600,
+                                  color: brown,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Continue your Sanskrit journey.',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: 'Profile',
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _openProfile(context),
+                            child: CircleAvatar(
+                              radius: 23,
+                              backgroundColor: blue,
+                              child: Text(
+                                userAvatarInitial(userName),
+                                style: const TextStyle(
+                                  color: Color(0xFFE7A13B),
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
 
                     const SizedBox(height: 18),
@@ -155,19 +241,19 @@ class HomeScreen extends StatelessWidget {
 
                               const SizedBox(width: 12),
 
-                              const Column(
+                              Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '7 Day Streak',
-                                    style: TextStyle(
+                                    '$streak Day Streak',
+                                    style: const TextStyle(
                                       fontSize: 21,
                                       fontWeight: FontWeight.w600,
                                       color: brown,
                                     ),
                                   ),
-                                  SizedBox(height: 2),
-                                  Text(
+                                  const SizedBox(height: 2),
+                                  const Text(
                                     'Keep your अभ्यास going!',
                                     style: TextStyle(
                                       fontSize: 13,
@@ -183,15 +269,21 @@ class HomeScreen extends StatelessWidget {
 
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              _DayIndicator(day: 'M', active: true),
-                              _DayIndicator(day: 'T', active: true),
-                              _DayIndicator(day: 'W', active: true),
-                              _DayIndicator(day: 'T', active: true),
-                              _DayIndicator(day: 'F', active: true),
-                              _DayIndicator(day: 'S', active: true),
-                              _DayIndicator(day: 'S', active: true),
-                            ],
+                            children: progress.lastSevenDays.map((day) {
+                              const weekdays = [
+                                'M',
+                                'T',
+                                'W',
+                                'T',
+                                'F',
+                                'S',
+                                'S',
+                              ];
+                              return _DayIndicator(
+                                day: weekdays[day.weekday - 1],
+                                active: progress.attemptsOn(day) > 0,
+                              );
+                            }).toList(),
                           ),
                         ],
                       ),
@@ -239,15 +331,17 @@ class HomeScreen extends StatelessWidget {
 
                           const SizedBox(height: 6),
 
-                          const Text(
-                            'मूर्धन्य ध्वनियाँ',
-                            style: TextStyle(fontSize: 25, color: brown),
+                          Text(
+                            focusSound ?? 'अभ्यासः',
+                            style: const TextStyle(fontSize: 25, color: brown),
                           ),
 
                           const SizedBox(height: 2),
 
                           Text(
-                            'Retroflex sounds',
+                            focusSound == null
+                                ? 'Evaluate a practice to discover your focus.'
+                                : 'A sound to revisit based on your scores.',
                             style: TextStyle(
                               fontSize: 13,
                               color: Colors.grey.shade600,
@@ -260,7 +354,7 @@ class HomeScreen extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                '$completed / $total exercises completed',
+                                '$completed / $dailyGoal exercises completed today',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: Colors.grey.shade600,
@@ -286,7 +380,7 @@ class HomeScreen extends StatelessWidget {
                               color: const Color(0xFFE6E0D6),
                               child: FractionallySizedBox(
                                 alignment: Alignment.centerLeft,
-                                widthFactor: completed / total,
+                                widthFactor: progressFraction,
                                 child: Container(
                                   decoration: const BoxDecoration(
                                     gradient: LinearGradient(
@@ -399,7 +493,6 @@ class HomeScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-
                       ],
                     ),
 
@@ -416,6 +509,12 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  void _openProfile(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+    );
+  }
 }
 
 // ═══════════════════════════════════════════
