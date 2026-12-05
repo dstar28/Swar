@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/bottom_nav.dart';
+import 'practice_screen.dart';
 
 class _Sentence {
   final String id;
@@ -61,6 +62,45 @@ const Map<String, String?> _sentenceAudio = {
   'sentence27': 'sounds/sentences/mixed/sentence27.wav',
   'sentence28': 'sounds/sentences/mixed/sentence28.wav',
   'sentence29': 'sounds/sentences/mixed/sentence29.wav',
+};
+
+const Map<String, List<String>> _sentenceWordMeanings = {
+  'sentence01': ['fire', 'bright', 'is'],
+  'sentence02': ['in the sky', 'sun', 'shines'],
+  'sentence03': ['sage', 'in the hermitage', 'lives'],
+  'sentence04': ['crow', 'in/on the lotus', 'plays'],
+  'sentence05': ['elephant', 'in/to the Ganga', 'goes'],
+  'sentence06': ['bird', 'in the sky', 'flies'],
+  'sentence07': ['moon', 'shade', 'creates'],
+  'sentence08': ['water', 'of life', 'basis', 'is'],
+  'sentence09': ['wise', 'person', 'truth', 'speaks'],
+  'sentence10': ['coin', 'sound', 'makes'],
+  'sentence11': ['Thakkura', 'damaru', 'plays'],
+  'sentence12': ['among letters', 'ṇa sound', 'important', 'is'],
+  'sentence13': ['principle', 'of dharma', 'foundation', 'is'],
+  'sentence14': ['dharma', 'life', 'sacred', 'makes'],
+  'sentence15': ['river', 'swiftly', 'flows'],
+  'sentence16': ['wind', 'flowers', 'moves'],
+  'sentence17': ['fruit', 'nutritious', 'is'],
+  'sentence18': ['mother', 'child', 'cares for'],
+  'sentence19': ['yogi', 'at the yajña', 'part', 'takes'],
+  'sentence20': ['Rama', 'forest', 'goes'],
+  'sentence21': ['creeper', 'tree', 'climbs'],
+  'sentence22': ['speech', 'sweet', 'is'],
+  'sentence23': ['Shiva', 'peace', 'gives'],
+  'sentence24': ['six', 'students', 'present', 'are'],
+  'sentence25': ['truth', 'always', 'speak'],
+  'sentence26': ['Sanskrit language', 'ancient', 'and', 'rich', 'is'],
+  'sentence27': ['knowledge', 'humility', 'gives'],
+  'sentence28': ['teacher', 'student', 'with knowledge', 'inspires'],
+  'sentence29': [
+    'all',
+    'may be',
+    'happy',
+    'all',
+    'may be',
+    'free from illness',
+  ],
 };
 
 class PracticeSentencesScreen extends StatelessWidget {
@@ -394,7 +434,7 @@ class _SentenceHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Practice Sentences',
+                'Learn Sentences',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -657,20 +697,83 @@ class _SentenceDetailScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (entry.$1 < transliterationWords.length)
-                              Text(
-                                transliterationWords[entry.$1],
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF77716A),
-                                ),
-                              ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (entry.$1 < transliterationWords.length)
+                                  Text(
+                                    transliterationWords[entry.$1],
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: PracticeSentencesScreen.blue,
+                                    ),
+                                  ),
+                                if ((entry.$1 <
+                                    (_sentenceWordMeanings[sentence.id]
+                                            ?.length ??
+                                        0)))
+                                  Text(
+                                    _sentenceWordMeanings[sentence.id]![entry
+                                        .$1],
+                                    textAlign: TextAlign.right,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF77716A),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
                     );
                   }),
                 ],
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+              decoration: const BoxDecoration(
+                color: PracticeSentencesScreen.background,
+                border: Border(
+                  top: BorderSide(color: PracticeSentencesScreen.border),
+                ),
+              ),
+              child: ElevatedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => PracticeScreen(
+                      target: sentence.sanskrit,
+                      transliteration: sentence.transliteration,
+                      referenceAudioAsset: _sentenceAudio[sentence.id],
+                      referenceId: 'sentence:${sentence.id}',
+                    ),
+                  ),
+                ),
+                icon: const Icon(
+                  Icons.mic_none_rounded,
+                  color: PracticeSentencesScreen.brown,
+                ),
+                label: Text(
+                  'Practice',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: PracticeSentencesScreen.brown,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFFA45A),
+                  foregroundColor: PracticeSentencesScreen.brown,
+                  elevation: 0,
+                  minimumSize: const Size.fromHeight(66),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(34),
+                  ),
+                ),
               ),
             ),
           ],

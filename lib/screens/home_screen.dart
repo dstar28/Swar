@@ -484,7 +484,7 @@ class HomeScreen extends StatelessWidget {
 
                         QuickLearningCard(
                           icon: Icons.description_outlined,
-                          title: 'Practice Sentences',
+                          title: 'Learn Sentences',
                           deva: 'वाक्य अभ्यासः',
                           onTap: () => Navigator.push(
                             context,

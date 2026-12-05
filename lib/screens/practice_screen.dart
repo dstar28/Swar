@@ -13,11 +13,15 @@ import '../widgets/bottom_nav.dart';
 class PracticeScreen extends StatefulWidget {
   final String target;
   final String transliteration;
+  final String? referenceAudioAsset;
+  final String? referenceId;
 
   const PracticeScreen({
     super.key,
     this.target = 'ट',
     this.transliteration = 'ṭa',
+    this.referenceAudioAsset,
+    this.referenceId,
   });
 
   @override
@@ -82,7 +86,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 
   Future<void> toggleReferencePlayback() async {
-    final path = alphabetReferenceAudioAssets[widget.target];
+    final path =
+        widget.referenceAudioAsset ??
+        alphabetReferenceAudioAssets[widget.target];
     if (path == null) return;
 
     if (_isPlayingReference) {
@@ -177,8 +183,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   Future<void> submitEvaluation() async {
     final recordingPath = _recordingPath;
-    if (recordingPath == null ||
-        alphabetReferenceAudioAssets[widget.target] == null) {
+    final referencePath =
+        widget.referenceAudioAsset ??
+        alphabetReferenceAudioAssets[widget.target];
+    if (recordingPath == null || referencePath == null) {
       return;
     }
 
@@ -190,11 +198,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
     try {
       final result = await evaluatePronunciation(
-        referenceId: 'alphabet:${widget.target}',
+        referenceId: widget.referenceId ?? 'alphabet:${widget.target}',
         recordingPath: recordingPath,
       );
       await PracticeProgressStore.instance.recordAttempt(
-        referenceId: 'alphabet:${widget.target}',
+        referenceId: widget.referenceId ?? 'alphabet:${widget.target}',
         score: result.similarityScore,
         durationSeconds: elapsed.inSeconds,
       );
@@ -220,9 +228,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final referenceAvailable = alphabetReferenceAudioAssets.containsKey(
-      widget.target,
-    );
+    final referenceAvailable =
+        widget.referenceAudioAsset != null ||
+        alphabetReferenceAudioAssets.containsKey(widget.target);
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
@@ -350,22 +358,31 @@ class _PracticeHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Practice: $target',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: _PracticeScreenState.brown,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Practice: $target',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: _PracticeScreenState.brown,
+                  ),
                 ),
-              ),
-              Text(
-                transliteration,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF77716A)),
-              ),
-            ],
+                Text(
+                  transliteration,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF77716A),
+                  ),
+                ),
+              ],
+            ),
           ),
           const Spacer(),
           IconButton(
@@ -424,12 +441,19 @@ class _SoundCard extends StatelessWidget {
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                target,
-                style: const TextStyle(
-                  fontSize: 66,
-                  height: 1,
-                  color: _PracticeScreenState.brown,
+              SizedBox(
+                width: 220,
+                height: 72,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    target,
+                    style: const TextStyle(
+                      fontSize: 66,
+                      height: 1,
+                      color: _PracticeScreenState.brown,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
